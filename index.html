@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wire & Bead Jewelry</title>
+
+<style>
+* { margin:0; padding:0; box-sizing:border-box; font-family:Arial, sans-serif; }
+
+body { background:#f4f4f4; }
+
+header {
+  background:#111;
+  color:#fff;
+  padding:15px 20px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+
+header h1 { font-size:22px; }
+
+.cart-icon {
+  cursor:pointer;
+  position:relative;
+}
+
+.cart-count {
+  position:absolute;
+  top:-8px;
+  right:-10px;
+  background:red;
+  color:#fff;
+  border-radius:50%;
+  padding:3px 7px;
+  font-size:12px;
+}
+
+.container {
+  max-width:1200px;
+  margin:20px auto;
+  padding:0 15px;
+}
+
+.products {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+  gap:20px;
+}
+
+.product {
+  background:#fff;
+  padding:15px;
+  border-radius:8px;
+  box-shadow:0 4px 10px rgba(0,0,0,0.1);
+  transition:0.3s;
+}
+
+.product:hover { transform:translateY(-5px); }
+
+.product img {
+  width:100%;
+  height:220px;
+  object-fit:cover;
+  border-radius:6px;
+}
+
+.product h3 { margin:10px 0; }
+
+.product p { font-size:14px; color:#555; }
+
+.price { font-weight:bold; margin:10px 0; }
+
+button {
+  padding:10px;
+  width:100%;
+  border:none;
+  background:#111;
+  color:#fff;
+  cursor:pointer;
+  border-radius:5px;
+  transition:0.3s;
+}
+
+button:hover { background:#444; }
+
+.cart {
+  position:fixed;
+  right:-400px;
+  top:0;
+  width:350px;
+  height:100%;
+  background:#fff;
+  box-shadow:-4px 0 10px rgba(0,0,0,0.2);
+  padding:20px;
+  overflow-y:auto;
+  transition:0.3s;
+}
+
+.cart.active { right:0; }
+
+.cart h2 { margin-bottom:15px; }
+
+.cart-item {
+  display:flex;
+  justify-content:space-between;
+  margin-bottom:10px;
+  font-size:14px;
+}
+
+.cart-total {
+  margin-top:20px;
+  font-weight:bold;
+}
+
+.checkout {
+  margin-top:20px;
+}
+
+.checkout input {
+  width:100%;
+  padding:8px;
+  margin-bottom:10px;
+}
+
+footer {
+  text-align:center;
+  padding:20px;
+  background:#111;
+  color:#fff;
+  margin-top:30px;
+}
+
+@media(max-width:768px){
+  header h1 { font-size:18px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>Wire & Bead Jewelry</h1>
+  <div class="cart-icon" onclick="toggleCart()">
+    🛒 Cart
+    <span class="cart-count" id="cart-count">0</span>
+  </div>
+</header>
+
+<div class="container">
+  <div class="products" id="product-list"></div>
+</div>
+
+<div class="cart" id="cart">
+  <h2>Your Cart</h2>
+  <div id="cart-items"></div>
+  <div class="cart-total">Total: R<span id="cart-total">0</span></div>
+
+  <div class="checkout">
+    <h3>Checkout</h3>
+    <input type="text" placeholder="Full Name">
+    <input type="email" placeholder="Email">
+    <input type="text" placeholder="Address">
+    <button onclick="checkout()">Place Order</button>
+  </div>
+</div>
+
+<footer>
+  © 2026 Wire & Bead Jewelry | Handmade & Unique
+</footer>
+
+<script>
+const products = [
+  { id:1, name:"Elegant Wire Wrapped Earrings", price:299,
+    description:"Hand-wrapped premium wire with crystal beads. Unique handcrafted elegance.",
+    image:"https://images.unsplash.com/photo-1585386959984-a4155224a1ad?auto=format&fit=crop&w=600&q=80" },
+
+  { id:2, name:"Boho Bead Necklace", price:399,
+    description:"Colorful artisan bead necklace inspired by African sunset tones.",
+    image:"https://images.unsplash.com/photo-1611599536152-cf2f7c5e4e76?auto=format&fit=crop&w=600&q=80" },
+
+  { id:3, name:"Luxury Wire Bracelet", price:349,
+    description:"Minimalist wire bracelet with hand-selected glass beads.",
+    image:"https://images.unsplash.com/photo-1603561596112-1bba06b6b5c6?auto=format&fit=crop&w=600&q=80" },
+
+  { id:4, name:"Statement Bead Drop Earrings", price:279,
+    description:"Bold handcrafted earrings for confident style.",
+    image:"https://images.unsplash.com/photo-1599643477877-530eb83abc8b?auto=format&fit=crop&w=600&q=80" }
+];
+
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+
+function displayProducts(){
+  const productList = document.getElementById("product-list");
+  productList.innerHTML = "";
+  products.forEach(p => {
+    productList.innerHTML += `
+      <div class="product">
+        <img src="${p.image}" alt="${p.name}">
+        <h3>${p.name}</h3>
+        <p>${p.description}</p>
+        <div class="price">R${p.price}</div>
+        <button onclick="addToCart(${p.id})">Add to Cart</button>
+      </div>
+    `;
+  });
+}
+
+function addToCart(id){
+  const product = products.find(p => p.id === id);
+  const item = cart.find(i => i.id === id);
+  if(item){ item.qty += 1; }
+  else{ cart.push({...product, qty:1}); }
+  updateCart();
+}
+
+function updateCart(){
+  localStorage.setItem("cart", JSON.stringify(cart));
+  document.getElementById("cart-count").innerText = cart.reduce((a,b)=>a+b.qty,0);
+
+  const cartItems = document.getElementById("cart-items");
+  cartItems.innerHTML = "";
+  let total = 0;
+
+  cart.forEach(item=>{
+    total += item.price * item.qty;
+    cartItems.innerHTML += `
+      <div class="cart-item">
+        ${item.name} x${item.qty}
+        <span>
+          R${item.price*item.qty}
+          <button onclick="removeItem(${item.id})">X</button>
+        </span>
+      </div>
+    `;
+  });
+
+  document.getElementById("cart-total").innerText = total;
+}
+
+function removeItem(id){
+  cart = cart.filter(item => item.id !== id);
+  updateCart();
+}
+
+function toggleCart(){
+  document.getElementById("cart").classList.toggle("active");
+}
+
+function checkout(){
+  alert("Order placed successfully! (Demo Only)");
+  cart = [];
+  updateCart();
+}
+
+displayProducts();
+updateCart();
+</script>
+
+</body>
+</html>
